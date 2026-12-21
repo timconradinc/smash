@@ -8,7 +8,7 @@ struct Snapshot {
     var unavailable = 0
 }
 
-private func read(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
+func read(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
     var value: CFTypeRef?
     guard AXUIElementCopyAttributeValue(element, key as CFString, &value) == .success else { return nil }
     return value
@@ -31,10 +31,14 @@ func discover(excluding pid: pid_t = getpid()) -> Snapshot {
         var frames = [CGRect]()
         for window in windows ?? [] {
             AXUIElementSetMessagingTimeout(window, 0.25)
-            if let frame = windowFrame(window) { frames.append(frame) }
+            let frame = windowFrame(window)
+            if let frame { frames.append(frame) }
             func field(_ key: String) -> String { read(window, key) as? String ?? "" }
             result.windows.append(WindowInfo(app: app.localizedName ?? "", bundle: app.bundleIdentifier ?? "",
-                title: field(kAXTitleAttribute), role: field(kAXRoleAttribute), subtype: field(kAXSubroleAttribute)))
+                title: field(kAXTitleAttribute), role: field(kAXRoleAttribute), subtype: field(kAXSubroleAttribute),
+                ref: WindowRef(element: window, pid: app.processIdentifier), frame: frame,
+                managed: WindowInfo.manageable(regularApp: app.activationPolicy == .regular,
+                                               role: field(kAXRoleAttribute), subtype: field(kAXSubroleAttribute))))
         }
         if app.activationPolicy == .regular {
             for frame in index.remaining(pid: app.processIdentifier, inspected: frames) {
@@ -47,7 +51,7 @@ func discover(excluding pid: pid_t = getpid()) -> Snapshot {
     return AXIsProcessTrusted() ? result : Snapshot()
 }
 
-private func windowFrame(_ window: AXUIElement) -> CGRect? {
+func windowFrame(_ window: AXUIElement) -> CGRect? {
     guard let position = read(window, kAXPositionAttribute), CFGetTypeID(position) == AXValueGetTypeID(),
           let size = read(window, kAXSizeAttribute), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
     var origin = CGPoint.zero

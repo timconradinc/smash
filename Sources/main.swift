@@ -9,6 +9,8 @@ final class MenuController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var scanning = false
     var updated: Date?
     let smoke = CommandLine.arguments.contains("--smoke")
+    let manager = DesktopManager()
+    var signals = [DispatchSourceSignal]()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -19,6 +21,30 @@ final class MenuController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         refresh()
         Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in self?.refresh() }
+        guard !smoke else { return }
+        Hotkeys.register { [weak self] number in
+            guard let self, let id = self.manager.desktops.id(atNumber: number) else { return }
+            self.manager.switchTo(id)
+            self.updateIcon()
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
+                                                          object: nil, queue: .main) { [weak self] note in
+            if let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
+                self?.manager.follow(app)
+            }
+        }
+        // Quitting by signal still puts every window back.
+        for number in [SIGTERM, SIGINT, SIGHUP] {
+            signal(number, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
+            source.setEventHandler { NSApp.terminate(nil) }
+            source.resume()
+            signals.append(source)
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        manager.restoreEverything()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -46,10 +72,13 @@ final class MenuController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func refresh() {
         guard !scanning else { return }
         scanning = true
-        DispatchQueue.global(qos: .utility).async {
+        let firstScan = updated == nil
+        let generation = manager.generation
+        manager.queue.async {
+            if firstScan && !self.smoke && AXIsProcessTrusted() { self.manager.recover() }
             let next = discover()
             DispatchQueue.main.async {
-                let firstScan = self.updated == nil
+                if next.trusted { self.manager.reconcile(next, scannedAt: generation) }
                 self.snapshot = next
                 self.updated = Date()
                 self.scanning = false
@@ -104,12 +133,13 @@ final class MenuController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func render() {
         menu.removeAllItems()
-        item(menu, "smash   ·   Read-only")
+        item(menu, "smash")
         item(menu, state.rawValue).image = NSImage(systemSymbolName: state.symbol, accessibilityDescription: state.rawValue)
         if snapshot.trusted {
             let time = updated?.formatted(date: .omitted, time: .standard) ?? "—"
             item(menu, "\(snapshot.windows.count) inspectable windows   ·   \(time)")
             if snapshot.unavailable > 0 { item(menu, "Couldn’t read \(snapshot.unavailable) application(s)") }
+            renderDesktops()
             if !snapshot.windows.isEmpty {
                 item(menu, "Identify Window").submenu = groups(false)
                 item(menu, "Preview Organization").submenu = groups(true)
@@ -141,6 +171,42 @@ final class MenuController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         item(menu, scanning ? "Scanning…" : "Refresh", scanning ? nil : #selector(refresh))
         item(menu, "Quit smash", #selector(quit)).keyEquivalent = "q"
+    }
+
+    func renderDesktops() {
+        menu.addItem(.separator())
+        item(menu, "Desktops")
+        let set = manager.desktops
+        for (index, desktop) in set.desktops.enumerated() {
+            let row = item(menu, "\(desktop.name)   (\(desktop.windows.count))", #selector(switchDesktop(_:)))
+            row.tag = desktop.id
+            row.state = desktop.id == set.current ? .on : .off
+            row.indentationLevel = 1
+            if index < 9 {
+                row.keyEquivalent = "\(index + 1)"
+                row.keyEquivalentModifierMask = [.control, .option]
+            }
+        }
+        let targets = NSMenu()
+        for desktop in set.desktops where desktop.id != set.current {
+            item(targets, desktop.name, #selector(moveFront(_:))).tag = desktop.id
+        }
+        item(targets, "New Desktop", #selector(moveFront(_:))).tag = 0
+        item(menu, "Move Front Window To").submenu = targets
+        item(menu, "Show All Windows", #selector(showAll))
+        menu.addItem(.separator())
+    }
+
+    @objc func switchDesktop(_ sender: NSMenuItem) {
+        manager.switchTo(sender.tag)
+    }
+
+    @objc func moveFront(_ sender: NSMenuItem) {
+        manager.moveFrontWindow(to: sender.tag == 0 ? nil : sender.tag)
+    }
+
+    @objc func showAll() {
+        manager.showAll()
     }
 
     @objc func inspect(_ sender: NSMenuItem) {
@@ -207,6 +273,15 @@ if CommandLine.arguments.contains("--test-menu") {
     let choices = controller.menu.item(withTitle: "Group Similar Windows")?.submenu?.items ?? []
     precondition(choices.allSatisfy { $0.submenu?.items.first?.submenu?.items.count == 2 })
     precondition(Set(ScanStatus.allCases.compactMap { $0.menuIcon.tiffRepresentation }).count == 5)
+    precondition(controller.menu.item(withTitle: "smash   ·   Read-only") == nil)
+    precondition(controller.menu.item(withTitle: "Show All Windows") != nil)
+    precondition(controller.menu.item(withTitle: "Move Front Window To")?.submenu?.items.last?.title == "New Desktop")
+    let first = controller.menu.items.first { $0.title.hasPrefix("Desktop 1") }
+    precondition(first?.state == .on && first?.keyEquivalent == "1" && first?.keyEquivalentModifierMask == [.control, .option])
+    let second = controller.manager.desktops.newDesktop(named: "Firefox")
+    controller.render()
+    let listed = controller.menu.items.first { $0.title.hasPrefix("Firefox") }
+    precondition(listed?.state == .off && listed?.keyEquivalent == "2" && listed?.tag == second)
     controller.snapshot.windows = []
     controller.render()
     precondition(controller.menu.item(withTitle: "Identify Window") == nil)
@@ -221,7 +296,7 @@ if CommandLine.arguments.contains("--test-menu") {
     precondition(controller.state == .partial)
     controller.snapshot = Snapshot()
     precondition(controller.state == .denied)
-    print("Permission, inspector, preview and empty menu checks passed")
+    print("Permission, inspector, preview, desktop and empty menu checks passed")
 } else {
     application.delegate = controller
     application.run()

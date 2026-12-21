@@ -1,11 +1,11 @@
 # Plan: Window management, version 1
 
-Implements the [approved intent](intent.md). Proposed by the AI on 2026-12-20;
-not yet approved by the human.
+Implements the [approved intent](intent.md). Proposed by the AI and approved
+by the human on 2026-12-20, including design choices 6 and 9.
 
 ## Design choices
 
-Each was proposed by the AI. The human decides when approving this plan.
+Each was proposed by the AI and approved by the human with this plan.
 
 1. **Hiding windows: park them in a screen corner.** A window on an inactive
    desktop is moved so that only a one-pixel strip stays on screen at the bottom

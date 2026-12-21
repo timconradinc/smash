@@ -106,3 +106,34 @@ applications get their own desktop, and the native Spaces question is resolved.
 Self-review: every brief decision appears once; link targets exist.
 No code changed. The discovery code still says Miscellaneous; that is left
 for the build step. No TODO.md item exists for this work because only the human adds them.
+
+### 2026-12-20 — Window management build step 1: desktops
+
+Plan approved by the human. Added [desktop model](../Sources/Desktops.swift),
+[window mover](../Sources/Mover.swift), [desktop manager](../Sources/Manager.swift),
+[crash-recovery store](../Sources/Store.swift) and [shortcuts](../Sources/Hotkeys.swift).
+The menu lists desktops (Control-Option-1 to 9), Move Front Window To,
+and Show All Windows. Switching to an app whose window is on another desktop
+shows that desktop. Quitting (menu, SIGTERM, SIGINT, SIGHUP) puts every
+window back; the next launch recovers windows left in the corner after a crash.
+Only standard windows of regular applications are managed.
+
+Self-review: new unit and menu tests failed before the code and pass after.
+bash build.sh passed. Live tests with separate helper processes passed three runs
+each: [parking](../Tests/Live/main.swift) (a 1 × 32 pt strip remains because macOS
+keeps title bars on screen; under 1 ms) and [desktops](../Tests/LiveDesktops/main.swift)
+(switch about 5 ms, rescan, brought-back window, move, quit restore).
+Not yet checked by the human in real use. Not tested: Control-Option shortcuts
+and Dock/Command-Tab following in the real app, a real forced kill of smash.app,
+multiple monitors.
+
+Seen once — the first desktop live test adopted every window, including the
+human's three iTerm windows and three Notification Center widgets, and parked
+them; a failed check then exited without restoring them. All six were put back
+from the saved positions (two identical widgets may have swapped). Causes: no
+filter for system or non-standard windows, a live test that used real windows,
+and a failure path without cleanup. Fixed with a managed-window filter and test,
+a test limited to its own windows, and restore on failure.
+Seen once — an in-process Accessibility move from a background thread crashed
+AppKit; live tests now drive a separate helper process.
+Also fixed in review: crash-recovery records no longer store window titles.

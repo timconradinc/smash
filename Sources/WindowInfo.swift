@@ -2,6 +2,14 @@ import Cocoa
 
 struct WindowInfo {
     let app, bundle, title, role, subtype: String
+    var ref: WindowRef? = nil
+    var frame: CGRect? = nil
+    /// Set by discovery: an ordinary window of a regular application, which smash may move.
+    var managed = false
+
+    static func manageable(regularApp: Bool, role: String, subtype: String) -> Bool {
+        regularApp && role == "AXWindow" && subtype == "AXStandardWindow"
+    }
 
     var placement: (String, String) {
         if ["AXFloatingWindow", "AXSystemFloatingWindow", "AXSystemDialog"].contains(subtype) {
