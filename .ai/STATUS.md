@@ -77,3 +77,12 @@ Open issues from the 2026-12-20 review: the menu stays stale after a scan
 finishes, the details dialog may open behind other windows, no minimum macOS
 version is declared, and rebuilds probably reset Accessibility access because
 of ad hoc signing (not verified). The native Spaces feasibility question is not researched.
+
+### 2026-12-20 — Pin Apple silicon and macOS 14 in builds
+
+[build.sh](../build.sh) now passes `-target arm64-apple-macos14` to both
+compiles and [Info.plist](../Info.plist) declares LSMinimumSystemVersion 14.0.
+Self-review: bash build.sh passed all checks, plutil lint passed and the signature
+verified. vtool showed minos 27.2 before the change and 14.0 after, with arm64 only.
+Running on macOS 14 itself is not tested. Open issue: the published
+2026-12-20-v1 zip still requires macOS 27.2, but its notes say macOS 14.
