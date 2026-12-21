@@ -1,3 +1,5 @@
 .build/
 smash.app/
 .DS_Store
+smash-*.app/
+smash-builds.sha256

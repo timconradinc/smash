@@ -222,3 +222,23 @@ applications (the same MenuBarAgent and Notification Center windows).
 New unit check failed before (no `scanTimeout`) and passes; bash build.sh and
 both live tests passed. Not measured: the time a real desktop switch waits.
 Risk: a slow background application is reported unreadable in the menu more often.
+
+### 2026-12-20 — Builds keep the previous version, with checksums
+
+Human's rule: each new build is smash.app; an older build is renamed
+smash-yyyy-mm-dd-vN.app. [build.sh](../build.sh) now renames the previous
+smash.app after the tests pass, using the day its executable was built and one
+more than any older build or release tag of that day (today's next is v3,
+after release tags v1 and v2). It appends the old executable's SHA-256 to
+smash-builds.sha256, prints the previous and new checksums and a command for
+the running smash's checksum, and touches smash.app so Finder shows the build
+time. Old builds and the checksum file are git-ignored; none are deleted.
+
+Verification on a copy with tags 2026-12-20-v1 and v2: three builds left
+smash.app, smash-2026-12-20-v3.app and smash-2026-12-20-v4.app;
+`shasum -a 256 -c smash-builds.sha256` reported OK for both; git ignored all
+four. A compiled stand-in kept running after its bundle was renamed, so a
+running smash is no longer overwritten in place. Builds of the same source
+have identical checksums (ad hoc signing is repeatable): a checksum identifies
+the code, not the build run. Not done: a build in the real project folder.
+Open: a future release tag could reuse a number already given to an old local build.
