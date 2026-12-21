@@ -25,7 +25,8 @@ func discover(excluding pid: pid_t = getpid()) -> Snapshot {
     for app in NSWorkspace.shared.runningApplications
         where app.processIdentifier != pid && app.activationPolicy != .prohibited {
         let root = AXUIElementCreateApplication(app.processIdentifier)
-        AXUIElementSetMessagingTimeout(root, 0.25)
+        let timeout = WindowInfo.scanTimeout(regularApp: app.activationPolicy == .regular)
+        AXUIElementSetMessagingTimeout(root, timeout)
         let windows = read(root, kAXWindowsAttribute) as? [AXUIElement]
         if windows == nil {
             result.unreadable.insert(app.processIdentifier)
@@ -33,7 +34,7 @@ func discover(excluding pid: pid_t = getpid()) -> Snapshot {
         }
         var frames = [CGRect]()
         for window in windows ?? [] {
-            AXUIElementSetMessagingTimeout(window, 0.25)
+            AXUIElementSetMessagingTimeout(window, timeout)
             let frame = windowFrame(window)
             if let frame { frames.append(frame) }
             func field(_ key: String) -> String { read(window, key) as? String ?? "" }

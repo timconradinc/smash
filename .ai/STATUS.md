@@ -204,3 +204,21 @@ in [the desktop live test](../Tests/LiveDesktops/main.swift): with a forced
 failure, the old version left one temp file and the new version left none.
 Seen once — the review named the wrong cause for the minimized-window finding;
 a live check found the real one before the fix.
+
+### 2026-12-20 — Faster scans: shorter timeout for background applications
+
+Cause, measured read-only: of a ≈1.6 s scan, 1.52 s went to six web page
+helper processes (Safari and Mail) that never answer Accessibility and time
+out at 0.25 s on every scan. Desktop switches wait behind a running scan.
+The human chose option A: background (non-regular) applications now get a
+0.05 s timeout; regular applications, the only ones smash moves, keep 0.25 s
+([scanTimeout](../Sources/WindowInfo.swift), [discovery](../Sources/Discovery.swift)).
+
+Verification: scan time, second and later scans in a process, three each,
+old build against new build run side by side: before 1.55 / 1.57 / 1.55 s and
+1.29 / 1.29 / 1.29 s; after 0.31 / 0.29 / 0.33 s and 0.30 / 0.30 / 0.28 s.
+Windows listed unchanged: 14, of which 3 managed and 10 from background
+applications (the same MenuBarAgent and Notification Center windows).
+New unit check failed before (no `scanTimeout`) and passes; bash build.sh and
+both live tests passed. Not measured: the time a real desktop switch waits.
+Risk: a slow background application is reported unreadable in the menu more often.

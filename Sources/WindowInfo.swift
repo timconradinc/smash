@@ -13,6 +13,11 @@ struct WindowInfo {
         regularApp && role == "AXWindow" && subtype == "AXStandardWindow"
     }
 
+    /// How long a scan waits for an application to answer. Background
+    /// applications are never managed, and some (web page helpers) never
+    /// answer, so waiting long for them only delays desktop switches.
+    static func scanTimeout(regularApp: Bool) -> Float { regularApp ? 0.25 : 0.05 }
+
     var placement: (String, String) {
         if ["AXFloatingWindow", "AXSystemFloatingWindow", "AXSystemDialog"].contains(subtype) {
             return ("Miscellaneous", "Potential independent utility or alert. Verify before routing.")

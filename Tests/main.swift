@@ -124,3 +124,6 @@ precondition(!WindowInfo.manageable(regularApp: true, role: "AXWindow", subtype:
 precondition(!WindowInfo.manageable(regularApp: true, role: "AXSheet", subtype: ""))
 precondition(!WindowInfo(app: "Menu", bundle: "", title: "", role: "AXWindow", subtype: "AXStandardWindow").managed)
 print("Managed window filter passed")
+precondition(WindowInfo.scanTimeout(regularApp: true) == 0.25)  // windows smash may move
+precondition(WindowInfo.scanTimeout(regularApp: false) == 0.05) // listed in the menu only
+print("Scan timeouts passed")
