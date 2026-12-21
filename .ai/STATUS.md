@@ -57,3 +57,23 @@ three setup button descriptions in Accessibility. Did not change permissions,
 test the user approval transition or verify visibility under menu bar auto-hide.
 Grouping is read-only. Seen once — lock imagery obscured the app identity
 during setup. Replaced it with a consistent tiled silhouette.
+
+### 2026-12-20 — Version control, public repository and release 2026-12-20-v1
+
+At the human's request, made smash its own Git repository, committed all
+25 project files as "Start project" (f85d2e0) and published them publicly at
+[timconradinc/smash](https://github.com/timconradinc/smash). Before publishing,
+searched the files for secrets, local paths and email addresses and found none.
+`.build/` and `smash.app/` stay excluded. GitHub listed 25 files on `main`.
+
+Built [release 2026-12-20-v1](https://github.com/timconradinc/smash/releases/tag/2026-12-20-v1)
+with bash build.sh on macOS 27.2.1 with Swift 6.4.2: placement, offscreen,
+symbol, grouping and menu checks passed. The app is arm64 only and ad hoc signed,
+not notarized. The zip leaves out extended attributes, and its signature verified
+after extraction. The release is the same read-only discovery prototype:
+no window management. Launch, the live test and the permission flow were not run.
+
+Open issues from the 2026-12-20 review: the menu stays stale after a scan
+finishes, the details dialog may open behind other windows, no minimum macOS
+version is declared, and rebuilds probably reset Accessibility access because
+of ad hoc signing (not verified). The native Spaces feasibility question is not researched.
