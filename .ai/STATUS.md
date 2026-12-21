@@ -168,3 +168,37 @@ Not tested: a really hung application; multiple monitors.
 
 Seen once — the live test's failure path does not delete its temporary store
 file; two deliberate failing runs left two files in the temp folder, removed by hand.
+
+### 2026-12-20 — Minor review fixes for desktops
+
+The human approved fixing the two minor review findings and evaluating what
+was not checked.
+
+- Minimized windows lost their desktop. Cause (the review guessed wrong): macOS
+  reports a minimized window with subrole AXDialog, so it stopped counting as
+  managed and the next scan treated it as closed. A known window now stays on
+  its desktop while it is listed, and minimized or full-screen windows never
+  count as brought back ([broughtBack](../Sources/Desktops.swift),
+  [discovery](../Sources/Discovery.swift), [reconcile](../Sources/Manager.swift)).
+- `move` now advances the scan generation, so a scan taken before a move
+  cannot undo it.
+
+Verification: new [live checks](../Tests/LiveDesktops/main.swift) failed before
+each fix ("minimized A moved to desktop none"; "stale scan undid the move of A")
+and pass after; five new unit checks for `broughtBack` pass. bash build.sh and
+both live tests passed. Probes with throwaway test windows: a frozen (SIGSTOP)
+application was marked unreadable and its window kept (scan 1.82 s against a
+normal 1.6 s); a full-screen window reports AXStandardWindow, kept its desktop
+and stayed full screen while another desktop was shown.
+
+Not tested: minimized windows of real applications (none were open; only the
+test window was seen reporting AXDialog); full screen against the old code;
+multiple monitors (one display, and the human has no way to simulate more).
+Observed, not fixed: a scan takes about 1.6 s on the same queue as moves, so
+a desktop switch can wait up to that long behind a scan.
+
+Seen twice, same cause — the live test's failure path does not delete its
+temporary store file (left files after deliberate failing runs, removed by hand).
+Proposed to the human: `fail()` also deletes the store file. Awaiting approval.
+Seen once — the review named the wrong cause for the minimized-window finding;
+a live check found the real one before the fix.

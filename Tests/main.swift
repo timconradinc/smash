@@ -89,6 +89,12 @@ precondition(parkPoint(screens: pair) == CGPoint(x: 3647, y: 1116))
 precondition(isParked(CGRect(x: 1727, y: 1116, width: 800, height: 600), screens: single))
 precondition(!isParked(CGRect(x: 100, y: 100, width: 800, height: 600), screens: single))
 precondition(isParked(CGRect(x: 1727, y: 1085, width: 320, height: 182), screens: single)) // title bar clamped on screen
+let onScreen = CGRect(x: 100, y: 100, width: 800, height: 600)
+precondition(broughtBack(onScreen, minimized: false, fullScreen: false, screens: single))
+precondition(!broughtBack(onScreen, minimized: true, fullScreen: false, screens: single))
+precondition(!broughtBack(onScreen, minimized: false, fullScreen: true, screens: single))
+precondition(!broughtBack(CGRect(x: 1727, y: 1085, width: 800, height: 600), minimized: false, fullScreen: false, screens: single))
+precondition(!broughtBack(nil, minimized: false, fullScreen: false, screens: single))
 print("Parking geometry passed")
 
 // Saved parked windows survive a restart.

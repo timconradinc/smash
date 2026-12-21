@@ -19,18 +19,23 @@ final class DesktopManager {
     func reconcile(_ snapshot: Snapshot, scannedAt scanGeneration: Int) {
         let screens = screenFrames()
         var seen = Set<WindowRef>()
-        for window in snapshot.windows where window.managed {
+        for window in snapshot.windows {
             guard let ref = window.ref else { continue }
+            // A known window stays known while it is listed, even if it stops looking
+            // like a standard window: macOS reports minimized windows as dialogs.
             seen.insert(ref)
-            info[ref] = window
             guard let desktop = desktops.desktop(of: ref) else {
-                desktops.add(ref, to: desktops.current)
+                if window.managed {
+                    info[ref] = window
+                    desktops.add(ref, to: desktops.current)
+                }
                 continue
             }
+            info[ref] = window
             // A hidden window that is no longer parked was brought back by the user:
             // it joins the desktop being viewed. Skip scans older than the last switch.
             if desktop != desktops.current, scanGeneration == generation,
-               let frame = window.frame, !isParked(frame, screens: screens) {
+               broughtBack(window.frame, minimized: window.minimized, fullScreen: window.fullScreen, screens: screens) {
                 desktops.add(ref, to: desktops.current)
                 queue.async { self.forget(ref) }
             }
@@ -75,6 +80,7 @@ final class DesktopManager {
         guard desktops.desktop(of: ref) != nil else { return }
         let target = id ?? desktops.newDesktop(named: name)
         guard desktops.add(ref, to: target) else { return }
+        generation += 1 // scans taken before the move must not undo it
         if id == nil {
             switchTo(target, focusing: ref)
         } else if target != desktops.current {

@@ -87,6 +87,13 @@ func closedWindows<Key: Hashable>(known: [Key], seen: Set<Key>, unreadable: Set<
     known.filter { !seen.contains($0) && !unreadable.contains(pid($0)) }
 }
 
+/// Whether a window on a hidden desktop was put back on screen by the user.
+/// Minimized and full-screen windows are never parked, so their position says nothing.
+func broughtBack(_ frame: CGRect?, minimized: Bool, fullScreen: Bool, screens: [CGRect]) -> Bool {
+    guard let frame, !minimized, !fullScreen else { return false }
+    return !isParked(frame, screens: screens)
+}
+
 /// An Accessibility window reference that can be used as a dictionary key.
 struct WindowRef: Hashable {
     let element: AXUIElement

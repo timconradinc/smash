@@ -6,6 +6,8 @@ struct WindowInfo {
     var frame: CGRect? = nil
     /// Set by discovery: an ordinary window of a regular application, which smash may move.
     var managed = false
+    /// Set by discovery for windows of regular applications. smash never parks these.
+    var minimized = false, fullScreen = false
 
     static func manageable(regularApp: Bool, role: String, subtype: String) -> Bool {
         regularApp && role == "AXWindow" && subtype == "AXStandardWindow"

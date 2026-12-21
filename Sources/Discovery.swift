@@ -37,11 +37,16 @@ func discover(excluding pid: pid_t = getpid()) -> Snapshot {
             let frame = windowFrame(window)
             if let frame { frames.append(frame) }
             func field(_ key: String) -> String { read(window, key) as? String ?? "" }
-            result.windows.append(WindowInfo(app: app.localizedName ?? "", bundle: app.bundleIdentifier ?? "",
+            var info = WindowInfo(app: app.localizedName ?? "", bundle: app.bundleIdentifier ?? "",
                 title: field(kAXTitleAttribute), role: field(kAXRoleAttribute), subtype: field(kAXSubroleAttribute),
                 ref: WindowRef(element: window, pid: app.processIdentifier), frame: frame,
                 managed: WindowInfo.manageable(regularApp: app.activationPolicy == .regular,
-                                               role: field(kAXRoleAttribute), subtype: field(kAXSubroleAttribute))))
+                                               role: field(kAXRoleAttribute), subtype: field(kAXSubroleAttribute)))
+            if app.activationPolicy == .regular, info.role == "AXWindow" {
+                info.minimized = read(window, kAXMinimizedAttribute) as? Bool ?? false
+                info.fullScreen = read(window, "AXFullScreen") as? Bool ?? false
+            }
+            result.windows.append(info)
         }
         if app.activationPolicy == .regular {
             for frame in index.remaining(pid: app.processIdentifier, inspected: frames) {

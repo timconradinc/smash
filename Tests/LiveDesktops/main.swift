@@ -9,7 +9,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--sample"), CommandLine.arg
     let x = Double(CommandLine.arguments[index + 2]) ?? 120
     app.setActivationPolicy(.regular) // a normal application, as smash expects
     let window = NSWindow(contentRect: NSRect(x: x, y: 160, width: 300, height: 140),
-                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
+                          styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.title = CommandLine.arguments[index + 1]
     window.orderFront(nil)
@@ -113,6 +113,39 @@ func run() {
     now = frames()
     guard now[names[0]] == start[names[0]], now[names[1]] == start[names[1]] else { fail("show all: \(now)") }
     print("Show All restored every parked window")
+
+    // A minimized window is never parked, so it must keep its desktop when another is shown.
+    func minimize(_ ref: WindowRef, _ on: Bool) -> Bool {
+        AXUIElementSetAttributeValue(ref.element, kAXMinimizedAttribute as CFString, on ? kCFBooleanTrue : kCFBooleanFalse)
+        for _ in 0..<40 {
+            if read(ref.element, kAXMinimizedAttribute) as? Bool == on { Thread.sleep(forTimeInterval: 0.5); return true }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return false
+    }
+    guard minimize(a, true) else { fail("could not minimize A") }
+    let third: Int = main {
+        let id = manager.desktops.newDesktop(named: "Sample B again")
+        manager.desktops.add(b, to: id)
+        return id
+    }
+    main { manager.switchTo(third) }; settle()
+    let minimizedScan = ownOnly(discover())
+    main { manager.reconcile(minimizedScan, scannedAt: manager.generation) }
+    let kept = main { manager.desktops.desktop(of: a) }
+    guard minimize(a, false) else { fail("could not restore A") }
+    guard kept == 1 else { fail("minimized A moved to desktop \(kept.map(String.init) ?? "none")") }
+    main { manager.switchTo(1) }; settle()
+    print("Minimized window kept its desktop")
+
+    // A scan taken before a move must not undo it when it arrives afterwards.
+    let staleScan = ownOnly(discover())
+    let staleGeneration = main { manager.generation }
+    main { manager.move(a, to: third) }; settle()
+    main { manager.reconcile(staleScan, scannedAt: staleGeneration) }; settle()
+    guard main({ manager.desktops.desktop(of: a) }) == third, let movedAway = frames()[names[0]],
+          isParked(movedAway, screens: screens) else { fail("stale scan undid the move of A") }
+    print("Stale scan ignored after a move")
     main { manager.switchTo(1) }; settle()
     main { manager.switchTo(second) }; settle()
     main { manager.restoreEverything() }
