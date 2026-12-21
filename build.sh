@@ -6,21 +6,22 @@ swiftc -target arm64-apple-macos14 -module-cache-path .build/cache Sources/Windo
 .build/tests
 swiftc -target arm64-apple-macos14 -module-cache-path .build/cache Sources/*.swift -o .build/smash
 
-# The newest build is always smash.app. The previous one is renamed
-# smash-YYYY-MM-DD-vN.app: the day it was built, and one more than any older
-# build or release tag of that day. Old builds are never deleted here.
-sums=smash-builds.sha256
+# The newest build is always smash.app, the only app in this folder. The
+# previous one moves to archive/smash-YYYY-MM-DD-VV-local.app: the day it was
+# built and the next two-digit number for that day. Archives are never deleted here.
+sums=archive/SHA256SUMS
 previous=""
 if [ -d smash.app ]; then
     built=smash.app/Contents/MacOS/smash
     if [ -f "$built" ]; then day=$(date -r "$built" +%Y-%m-%d); else day=$(date +%Y-%m-%d); fi
+    mkdir -p archive
     highest=0
-    for used in $( (ls -d smash-"$day"-v*.app 2>/dev/null; git tag -l "$day-v*" 2>/dev/null) | sed -E "s/^(smash-)?$day-v([0-9]+)(\.app)?$/\2/" | grep -E '^[0-9]+$'); do
-        [ "$used" -gt "$highest" ] && highest=$used
+    for used in $(ls -d archive/smash-"$day"-*-local.app 2>/dev/null | sed -E "s|^archive/smash-$day-([0-9]+)-local\.app$|\1|" | grep -E '^[0-9]+$'); do
+        if [ $((10#$used)) -gt "$highest" ]; then highest=$((10#$used)); fi
     done
-    previous="smash-$day-v$((highest + 1)).app"
+    previous="archive/smash-$day-$(printf '%02d' $((highest + 1)))-local.app"
     mv smash.app "$previous"
-    [ -f "$previous/Contents/MacOS/smash" ] && shasum -a 256 "$previous/Contents/MacOS/smash" >> "$sums"
+    if [ -f "$previous/Contents/MacOS/smash" ]; then shasum -a 256 "$previous/Contents/MacOS/smash" >> "$sums"; fi
 fi
 
 bundle=smash.app/Contents
@@ -39,5 +40,5 @@ if [ -n "$previous" ]; then
 fi
 echo "New build smash.app"
 shasum -a 256 "$bundle/MacOS/smash"
-echo "Checksums of older builds: $sums"
+echo "Checksums of archived builds: $sums"
 echo "Running smash: shasum -a 256 \"\$(ps -o comm= -p \"\$(pgrep -x smash)\")\""

@@ -242,3 +242,19 @@ running smash is no longer overwritten in place. Builds of the same source
 have identical checksums (ad hoc signing is repeatable): a checksum identifies
 the code, not the build run. Not done: a build in the real project folder.
 Open: a future release tag could reuse a number already given to an old local build.
+
+### 2026-12-20 — Archive naming: archive/smash-YYYY-MM-DD-VV-local.app
+
+Human's rule, to avoid clashing with release tags: old builds are named
+YYYY-MM-DD-VV-source, with source "local" for build.sh builds, and only
+smash.app is left in the project folder. [build.sh](../build.sh) now moves the
+previous smash.app to archive/smash-YYYY-MM-DD-VV-local.app (two-digit number,
+next for that day) and records checksums in archive/SHA256SUMS; archive/ is
+git-ignored. Also replaced two `[ … ] && …` lines with `if`, which cannot stop
+the script under `set -e`.
+
+Verification on a copy: three builds left smash.app alone in the folder with
+archives 01 and 02, both OK under `shasum -a 256 -c archive/SHA256SUMS`; with
+archives 07 and 09 present the next two were 10 and 11; an executable dated
+2026-12-18 was archived as smash-2026-12-18-01-local.app. Supersedes the
+smash-DATE-vN.app naming above; no archives of that kind existed in the real folder.
