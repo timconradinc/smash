@@ -199,6 +199,8 @@ a desktop switch can wait up to that long behind a scan.
 
 Seen twice, same cause — the live test's failure path does not delete its
 temporary store file (left files after deliberate failing runs, removed by hand).
-Proposed to the human: `fail()` also deletes the store file. Awaiting approval.
+Proposed to the human: `fail()` also deletes the store file. Approved and done
+in [the desktop live test](../Tests/LiveDesktops/main.swift): with a forced
+failure, the old version left one temp file and the new version left none.
 Seen once — the review named the wrong cause for the minimized-window finding;
 a live check found the real one before the fix.

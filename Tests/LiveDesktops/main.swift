@@ -31,6 +31,7 @@ func fail(_ message: String) -> Never {
     print("FAILED: \(message)")
     manager.restoreEverything()
     helpers.forEach { $0.terminate() }
+    try? FileManager.default.removeItem(at: storeURL)
     exit(1)
 }
 func main<T>(_ work: () -> T) -> T { DispatchQueue.main.sync(execute: work) }
