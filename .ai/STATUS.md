@@ -96,3 +96,13 @@ to say v1 requires macOS 27.2 and to point to v2. Intel Macs are not supported.
 macOS 14 through 27.1 remain untested; the human has no way to test them.
 Seen once — the first release went out with a minimum macOS version
 nobody chose, because build.sh did not pin a target. Its notes stated an unverified requirement.
+
+### 2026-12-20 — Window management brief approved (STEPS step 2)
+
+Saved the approved brief as [window management intent](../docs/changes/window-management/intent.md)
+with seven success checks and nine decisions. Updated [SPEC.md](../docs/SPEC.md):
+app-managed floating desktops, Nagging replaces Miscellaneous, unruled
+applications get their own desktop, and the native Spaces question is resolved.
+Self-review: every brief decision appears once; link targets exist.
+No code changed. The discovery code still says Miscellaneous; that is left
+for the build step. No TODO.md item exists for this work because only the human adds them.
