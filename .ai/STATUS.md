@@ -86,3 +86,13 @@ Self-review: bash build.sh passed all checks, plutil lint passed and the signatu
 verified. vtool showed minos 27.2 before the change and 14.0 after, with arm64 only.
 Running on macOS 14 itself is not tested. Open issue: the published
 2026-12-20-v1 zip still requires macOS 27.2, but its notes say macOS 14.
+
+### 2026-12-20 — Release 2026-12-20-v2 and v1 notes correction
+
+Published [release 2026-12-20-v2](https://github.com/timconradinc/smash/releases/tag/2026-12-20-v2)
+built from ce40617: arm64 only, minos 14.0, signature verified after unzip,
+same features as v1. Corrected the [v1 notes](https://github.com/timconradinc/smash/releases/tag/2026-12-20-v1)
+to say v1 requires macOS 27.2 and to point to v2. Intel Macs are not supported.
+macOS 14 through 27.1 remain untested; the human has no way to test them.
+Seen once — the first release went out with a minimum macOS version
+nobody chose, because build.sh did not pin a target. Its notes stated an unverified requirement.
