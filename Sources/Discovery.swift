@@ -6,6 +6,8 @@ struct Snapshot {
     var candidates = [WindowInfo]()
     var serverUnavailable = false
     var unavailable = 0
+    /// Processes whose window list could not be read in time.
+    var unreadable = Set<pid_t>()
 }
 
 func read(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
@@ -26,6 +28,7 @@ func discover(excluding pid: pid_t = getpid()) -> Snapshot {
         AXUIElementSetMessagingTimeout(root, 0.25)
         let windows = read(root, kAXWindowsAttribute) as? [AXUIElement]
         if windows == nil {
+            result.unreadable.insert(app.processIdentifier)
             if app.activationPolicy == .regular { result.unavailable += 1 }
         }
         var frames = [CGRect]()

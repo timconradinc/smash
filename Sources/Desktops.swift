@@ -38,12 +38,15 @@ struct DesktopSet<Key: Hashable> {
         return id
     }
 
-    /// Puts a window on a desktop, taking it off any other one.
-    mutating func add(_ key: Key, to id: Int) {
-        guard let target = desktops.firstIndex(where: { $0.id == id }) else { return }
+    /// Puts a window on a desktop, taking it off any other one. Returns false,
+    /// changing nothing, if the desktop does not exist.
+    @discardableResult
+    mutating func add(_ key: Key, to id: Int) -> Bool {
+        guard let target = desktops.firstIndex(where: { $0.id == id }) else { return false }
         for index in desktops.indices { desktops[index].windows.removeAll { $0 == key } }
         desktops[target].windows.append(key)
         pruneEmpty()
+        return true
     }
 
     /// Forgets a window that has closed.
@@ -74,6 +77,14 @@ struct DesktopSet<Key: Hashable> {
     private mutating func pruneEmpty() {
         desktops.removeAll { $0.id != 1 && $0.id != current && $0.windows.isEmpty }
     }
+}
+
+/// Windows the model knows that a scan shows have closed. A window of an
+/// application whose window list could not be read is kept: the application
+/// may only be busy, and dropping the window would lose where to put it back.
+func closedWindows<Key: Hashable>(known: [Key], seen: Set<Key>, unreadable: Set<pid_t>,
+                                  pid: (Key) -> pid_t) -> [Key] {
+    known.filter { !seen.contains($0) && !unreadable.contains(pid($0)) }
 }
 
 /// An Accessibility window reference that can be used as a dictionary key.

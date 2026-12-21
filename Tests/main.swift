@@ -70,7 +70,16 @@ precondition(set.number(of: third) == 2 && set.id(atNumber: 2) == third && set.i
 let all = set.showAll()
 precondition(Set(all) == ["c", "e"] && set.desktops.map(\.id) == [1] && set.current == 1 && set.hidden.isEmpty)
 precondition(Set(set.desktops[0].windows) == ["c", "d", "e"])
+precondition(!set.add("z", to: 999) && set.desktop(of: "z") == nil) // unknown desktop refused
+precondition(set.add("z", to: 1) && set.desktop(of: "z") == 1)
 print("Desktop membership, switching and removal passed")
+
+// A window missing from a scan is closed only if its application could be read.
+let pids = ["a": 10, "b": 11, "c": 12] as [String: pid_t]
+let gone = closedWindows(known: ["a", "b", "c"], seen: ["a"], unreadable: [11]) { pids[$0]! }
+precondition(gone == ["c"]) // "b" belongs to a busy app and is kept
+precondition(closedWindows(known: ["a"], seen: [], unreadable: []) { pids[$0]! } == ["a"])
+print("Busy application windows kept passed")
 
 // Parking geometry in Accessibility coordinates (top-left origin).
 let single = [CGRect(x: 0, y: 0, width: 1728, height: 1117)]

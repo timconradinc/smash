@@ -36,7 +36,7 @@ final class DesktopManager {
             }
         }
         let known = desktops.desktops.flatMap(\.windows)
-        for ref in known where !seen.contains(ref) {
+        for ref in closedWindows(known: known, seen: seen, unreadable: snapshot.unreadable, pid: \.pid) {
             desktops.remove(ref)
             info[ref] = nil
             queue.async { self.forget(ref) }
@@ -69,11 +69,12 @@ final class DesktopManager {
     }
 
     /// Moves a managed window to a desktop, or to a new one with the given name,
-    /// which is then shown. Windows smash does not manage are ignored. Main thread.
+    /// which is then shown. Windows smash does not manage, and desktops that have
+    /// since been removed, are ignored. Main thread.
     func move(_ ref: WindowRef, to id: Int?, naming name: String = "Desktop") {
         guard desktops.desktop(of: ref) != nil else { return }
         let target = id ?? desktops.newDesktop(named: name)
-        desktops.add(ref, to: target)
+        guard desktops.add(ref, to: target) else { return }
         if id == nil {
             switchTo(target, focusing: ref)
         } else if target != desktops.current {
@@ -97,10 +98,12 @@ final class DesktopManager {
     }
 
     /// Emergency reset: every window back on screen, all on desktop 1. Main thread.
+    /// Every saved window is put back, not only those the model lists as hidden,
+    /// so a window parked by mistake is recovered too.
     func showAll() {
-        let shown = desktops.showAll()
+        _ = desktops.showAll()
         generation += 1
-        queue.async { for ref in shown { self.unpark(ref) } }
+        queue.async { for ref in Array(self.records.keys) { self.unpark(ref) } }
     }
 
     /// Puts every parked window back before smash exits. Blocks until done.

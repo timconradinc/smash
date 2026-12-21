@@ -137,3 +137,34 @@ a test limited to its own windows, and restore on failure.
 Seen once — an in-process Accessibility move from a background thread crashed
 AppKit; live tests now drive a separate helper process.
 Also fixed in review: crash-recovery records no longer store window titles.
+
+### 2026-12-20 — Review fixes for desktops (build step 1)
+
+The human asked for a review of the desktops commit and approved fixing its two
+must-fix findings. Both could leave a window hidden in the parking corner with
+no way back through Show All or Quit.
+
+- A scan that could not read an application in time (busy, launching) treated
+  its windows as closed and erased their saved positions. Windows of unreadable
+  applications are now kept ([closedWindows](../Sources/Desktops.swift),
+  [discovery](../Sources/Discovery.swift), [reconcile](../Sources/Manager.swift)).
+- Moving a window to a desktop that had since been removed parked it while the
+  model still listed it as on screen. `DesktopSet.add` now reports an unknown
+  desktop and `move` stops. Show All now puts back every window with a saved
+  position, not only those the model lists as hidden.
+
+Verification: each new check failed before its fix and passes after. Unit test
+for unreadable applications failed at Tests/main.swift:78 against the old rule;
+the [live desktop test](../Tests/LiveDesktops/main.swift) failed at "move to a
+missing desktop" (window parked) and, with only that fix, at "show all" (window
+left parked). After both fixes: bash build.sh passed; both live tests passed.
+Probe of 10 running applications: apps with no windows return an empty list,
+not an error, so closed windows are not kept by mistake.
+
+Open (minor review findings, not fixed): minimized and full-screen windows
+move to whichever desktop is viewed; `move` does not advance the scan
+generation, so a narrowly timed stale scan can still mislabel a window.
+Not tested: a really hung application; multiple monitors.
+
+Seen once — the live test's failure path does not delete its temporary store
+file; two deliberate failing runs left two files in the temp folder, removed by hand.

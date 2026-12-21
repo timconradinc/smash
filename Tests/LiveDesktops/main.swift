@@ -100,6 +100,19 @@ func run() {
     main { manager.move(a, to: 1) }; settle()
     guard let movedA = frames()[names[0]], isParked(movedA, screens: screens) else { fail("move to desktop 1 did not park A") }
     print("Moved A to desktop 1 (parked)")
+
+    // Moving to a desktop that no longer exists leaves the window where it is.
+    main { manager.move(b, to: 999) }; settle()
+    guard frames()[names[1]] == start[names[1]], main({ manager.desktops.desktop(of: b) }) == second else {
+        fail("move to a missing desktop hid B: \(frames())")
+    }
+    print("Move to a missing desktop ignored")
+
+    // Show All brings back a parked window even when the model lists it as on screen.
+    main { manager.desktops.add(a, to: second); manager.showAll() }; settle()
+    now = frames()
+    guard now[names[0]] == start[names[0]], now[names[1]] == start[names[1]] else { fail("show all: \(now)") }
+    print("Show All restored every parked window")
     main { manager.switchTo(1) }; settle()
     main { manager.switchTo(second) }; settle()
     main { manager.restoreEverything() }
